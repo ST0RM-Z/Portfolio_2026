@@ -8,6 +8,9 @@ import Experience from "../components/Experience";
 import Contact from "../components/Contact";
 import Footer from "../components/Footer";
 
+// Re-fetch the GitHub project list at most once an hour.
+export const revalidate = 3600;
+
 export default async function Home() {
   const repos = await getRepositories("ST0RM-Z");
 

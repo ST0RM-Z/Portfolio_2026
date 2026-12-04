@@ -1,6 +1,18 @@
 import { Octokit } from "octokit";
 
-const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+// Never wait out a rate-limit window during a build (it can be up to an hour and
+// times out static generation). Fail fast instead: callers fall back gracefully.
+const logRateLimit = (retryAfter: number, options: { method: string; url: string }) => {
+  console.warn(`GitHub rate limit hit for ${options.method} ${options.url}; not retrying (resets in ${retryAfter}s).`);
+};
+
+const octokit = new Octokit({
+  auth: process.env.GITHUB_TOKEN,
+  throttle: {
+    onRateLimit: logRateLimit,
+    onSecondaryRateLimit: logRateLimit,
+  },
+});
 const FEATURED_REPOS = ["portfolio-st0rm", "mac-file-declutter"];
 const EXCLUDED_REPOS = ["Portfolio_2026"];
 
