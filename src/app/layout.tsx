@@ -3,12 +3,18 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://portfolio-st0rm.vercel.app"),
   title: "Dhairya Arya | Full-Stack Developer",
   description: "Portfolio of Dhairya Arya — full-stack developer, showcasing projects pulled live from GitHub.",
   openGraph: {
     title: "Dhairya Arya | Full-Stack Developer",
     description: "Portfolio of Dhairya Arya — full-stack developer, showcasing projects pulled live from GitHub.",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Dhairya Arya | Full-Stack Developer",
+    description: "Portfolio of Dhairya Arya — full-stack developer, showcasing projects pulled live from GitHub.",
   },
 };
 

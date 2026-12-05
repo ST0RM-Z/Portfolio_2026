@@ -1,6 +1,21 @@
 import { Octokit } from "octokit";
 
-const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+// Never wait out a rate-limit window during a build (it can be up to an hour and
+// times out static generation). Fail fast instead: callers fall back gracefully.
+const logRateLimit = (retryAfter: number, options: { method: string; url: string }) => {
+  console.warn(`GitHub rate limit hit for ${options.method} ${options.url}; not retrying (resets in ${retryAfter}s).`);
+};
+
+const createClient = (auth?: string) =>
+  new Octokit({
+    auth,
+    throttle: {
+      onRateLimit: logRateLimit,
+      onSecondaryRateLimit: logRateLimit,
+    },
+  });
+
+let octokit = createClient(process.env.GITHUB_TOKEN);
 const FEATURED_REPOS = ["portfolio-st0rm", "mac-file-declutter"];
 const EXCLUDED_REPOS = ["Portfolio_2026"];
 
@@ -41,41 +56,56 @@ async function getRepoReadme(username: string, repoName: string): Promise<string
 
 export async function getRepositories(username: string) {
   try {
-    const { data } = await octokit.rest.repos.listForUser({
-      username,
-      sort: 'updated',
-      per_page: 20, 
-    });
-
-    // Fetch READMEs for the top repos to keep API calls manageable
-    const reposWithData = await Promise.all(
-      data
-        .filter((repo) => !EXCLUDED_REPOS.includes(repo.name))
-        .map(async (repo) => {
-          const readmeDesc = await getRepoReadme(username, repo.name);
-
-          return {
-            id: repo.id,
-            title: repo.name,
-            // Use README content, fallback to repo description, or a default
-            description: readmeDesc || repo.description || "A high-performance project built with care.",
-            link: repo.html_url,
-            stars: repo.stargazers_count || 0,
-            forks: repo.forks_count || 0,
-            language: repo.language || "N/A",
-          };
-        })
-    );
-
-    // Apply sorting logic: Featured repos first, then by stars
-    return reposWithData.sort((a, b) => {
-      const aFeatured = FEATURED_REPOS.includes(a.title) ? 1 : 0;
-      const bFeatured = FEATURED_REPOS.includes(b.title) ? 1 : 0;
-      return bFeatured - aFeatured || b.stars - a.stars;
-    });
-
+    return await fetchRepositories(username);
   } catch (error) {
+    // An expired or revoked GITHUB_TOKEN returns 401 for public data too.
+    // Fall back to unauthenticated requests so the page still lists projects.
+    if (process.env.GITHUB_TOKEN && (error as { status?: number }).status === 401) {
+      console.warn("GITHUB_TOKEN was rejected (401); retrying without a token. Update the token in your environment.");
+      octokit = createClient();
+      try {
+        return await fetchRepositories(username);
+      } catch (retryError) {
+        console.error("Error fetching GitHub repos:", retryError);
+        return [];
+      }
+    }
     console.error("Error fetching GitHub repos:", error);
     return [];
   }
+}
+
+async function fetchRepositories(username: string) {
+  const { data } = await octokit.rest.repos.listForUser({
+    username,
+    sort: 'updated',
+    per_page: 20, 
+  });
+
+  // Fetch READMEs for the top repos to keep API calls manageable
+  const reposWithData = await Promise.all(
+    data
+      .filter((repo) => !EXCLUDED_REPOS.includes(repo.name))
+      .map(async (repo) => {
+        const readmeDesc = await getRepoReadme(username, repo.name);
+
+        return {
+          id: repo.id,
+          title: repo.name,
+          // Use README content, fallback to repo description, or a default
+          description: readmeDesc || repo.description || "A high-performance project built with care.",
+          link: repo.html_url,
+          stars: repo.stargazers_count || 0,
+          forks: repo.forks_count || 0,
+          language: repo.language || "N/A",
+        };
+      })
+  );
+
+  // Apply sorting logic: Featured repos first, then by stars
+  return reposWithData.sort((a, b) => {
+    const aFeatured = FEATURED_REPOS.includes(a.title) ? 1 : 0;
+    const bFeatured = FEATURED_REPOS.includes(b.title) ? 1 : 0;
+    return bFeatured - aFeatured || b.stars - a.stars;
+  });
 }
