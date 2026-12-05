@@ -15,7 +15,9 @@ const createClient = (auth?: string) =>
     },
   });
 
-let octokit = createClient(process.env.GITHUB_TOKEN);
+// GITHUB__TOKEN (double underscore) is the name set in Vercel; GITHUB_TOKEN is the fallback.
+const githubToken = process.env.GITHUB__TOKEN || process.env.GITHUB_TOKEN;
+let octokit = createClient(githubToken);
 const FEATURED_REPOS = ["portfolio-st0rm", "mac-file-declutter"];
 const EXCLUDED_REPOS = ["Portfolio_2026"];
 
@@ -60,8 +62,8 @@ export async function getRepositories(username: string) {
   } catch (error) {
     // An expired or revoked GITHUB_TOKEN returns 401 for public data too.
     // Fall back to unauthenticated requests so the page still lists projects.
-    if (process.env.GITHUB_TOKEN && (error as { status?: number }).status === 401) {
-      console.warn("GITHUB_TOKEN was rejected (401); retrying without a token. Update the token in your environment.");
+    if (githubToken && (error as { status?: number }).status === 401) {
+      console.warn("GitHub token was rejected (401); retrying without a token. Update the token in your environment.");
       octokit = createClient();
       try {
         return await fetchRepositories(username);
