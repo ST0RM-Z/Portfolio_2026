@@ -18,6 +18,20 @@ export default function Hero() {
         with production support experience keeping enterprise systems reliable
         along the way.
       </p>
+      <div className="mt-10 flex flex-wrap justify-center gap-4">
+        <a
+          href="#featured"
+          className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 transition-colors"
+        >
+          See my work
+        </a>
+        <a
+          href="#contact"
+          className="rounded-xl border border-ink/20 px-6 py-3 font-semibold text-ink hover:border-blue-600 dark:hover:border-blue-500 transition-colors"
+        >
+          Get in touch
+        </a>
+      </div>
     </section>
   );
 }

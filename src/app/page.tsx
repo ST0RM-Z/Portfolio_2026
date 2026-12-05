@@ -7,6 +7,7 @@ import Skills from "../components/Skills";
 import Experience from "../components/Experience";
 import Contact from "../components/Contact";
 import Footer from "../components/Footer";
+import Featured from "../components/Featured";
 
 // Re-fetch the GitHub project list at most once an hour.
 export const revalidate = 3600;
@@ -23,8 +24,9 @@ export default async function Home() {
           <About />
           <Skills />
           <Experience />
+          <Featured />
           <section id="projects" className="scroll-mt-20">
-            <h2 className="text-3xl font-bold text-ink text-center mb-12">Projects</h2>
+            <h2 className="text-3xl font-bold text-ink text-center mb-12">More on GitHub</h2>
             <ProjectFilter repos={repos} />
           </section>
           <Contact />

@@ -17,7 +17,14 @@ const createClient = (auth?: string) =>
 
 let octokit = createClient(process.env.GITHUB_TOKEN);
 const FEATURED_REPOS = ["portfolio-st0rm", "mac-file-declutter"];
-const EXCLUDED_REPOS = ["Portfolio_2026"];
+// Portfolio_2026 is this site; filo is shown in the Featured Work section instead.
+const EXCLUDED_REPOS = ["Portfolio_2026", "filo"];
+
+// "shopper-ecommerce-ui" -> "Shopper Ecommerce Ui"; leaves already-styled names alone.
+function displayName(name: string): string {
+  if (/[A-Z]/.test(name)) return name.replace(/[-_]/g, " ");
+  return name.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 /**
  * Fetches and parses the README from GitHub to extract a clean description.
@@ -91,9 +98,11 @@ async function fetchRepositories(username: string) {
 
         return {
           id: repo.id,
-          title: repo.name,
-          // Use README content, fallback to repo description, or a default
-          description: readmeDesc || repo.description || "A high-performance project built with care.",
+          name: repo.name,
+          title: displayName(repo.name),
+          // Use README content, fallback to repo description, or a default.
+          // Strip a leading Markdown quote marker ("> ") from README text.
+          description: (readmeDesc || repo.description || "A high-performance project built with care.").replace(/^>\s*/, ""),
           link: repo.html_url,
           stars: repo.stargazers_count || 0,
           forks: repo.forks_count || 0,
@@ -104,8 +113,8 @@ async function fetchRepositories(username: string) {
 
   // Apply sorting logic: Featured repos first, then by stars
   return reposWithData.sort((a, b) => {
-    const aFeatured = FEATURED_REPOS.includes(a.title) ? 1 : 0;
-    const bFeatured = FEATURED_REPOS.includes(b.title) ? 1 : 0;
+    const aFeatured = FEATURED_REPOS.includes(a.name) ? 1 : 0;
+    const bFeatured = FEATURED_REPOS.includes(b.name) ? 1 : 0;
     return bFeatured - aFeatured || b.stars - a.stars;
   });
 }
