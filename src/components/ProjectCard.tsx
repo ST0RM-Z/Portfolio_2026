@@ -32,8 +32,8 @@ export default function ProjectCard({
         {/* 'mt-auto' forces this section to the bottom of the flex container */}
         <div className="mt-auto">
           <div className="flex items-center gap-4 text-xs font-medium text-ink/60 mb-6">
-            <span className="flex items-center gap-1">⭐ {stars ?? 0}</span>
-            <span className="flex items-center gap-1">🍴 {forks ?? 0}</span>
+            {stars > 0 && <span className="flex items-center gap-1">⭐ {stars}</span>}
+            {forks > 0 && <span className="flex items-center gap-1">🍴 {forks}</span>}
             <span className="bg-ink/10 px-2 py-1 rounded-md text-ink/90">
               {language || "N/A"}
             </span>
